@@ -1,0 +1,39 @@
+{
+  "source": "https://github.com/SunsetWolf/qlib_dataset/releases/download/v3/qlib_data_cn_1d_latest.zip",
+  "sha256": "018a0ce1b7f7c8c429f19d1cdbe1429d0297c6c4a881c631dfaeb95ecd05306a",
+  "seed": 2027,
+  "hold_sessions": 5,
+  "top_k": 30,
+  "fee_per_side": 0.001,
+  "features": [
+    "mom1",
+    "mom5",
+    "mom20",
+    "mom60",
+    "vol5",
+    "vol20",
+    "vrel",
+    "range20",
+    "location",
+    "ma_gap"
+  ],
+  "trees": {
+    "L2": 120,
+    "Lambda": 120,
+    "XGB-L2": 120,
+    "XGB-Rank": 120
+  },
+  "valid_start": "2016-01-01",
+  "test_start": "2018-01-01",
+  "test_end": "2020-09-25",
+  "training_rows": 289661,
+  "test_queries": 127,
+  "rank_ic_pairs": 126,
+  "versions": {
+    "numpy": "2.3.5",
+    "pandas": "2.3.3",
+    "lightgbm": "4.6.0",
+    "xgboost": "3.1.3",
+    "exchange_calendars": "4.13.4"
+  }
+}

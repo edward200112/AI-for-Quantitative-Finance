@@ -1,5 +1,12 @@
 # AI for Quantitative Finance
 
+用 A 股历史日线，把推荐系统里的特征、排序和离线评估串成一次选股实验。两份中文 Notebook 都保留了代码、图表和运行结果，可以独立运行。
+
+| 逐步运行的课程 | 研究问题 |
+|---|---|
+| [01 · 从推荐系统到量化选股](lessons/01_learning_to_rank/01_alpha_ranking.ipynb) | 排序损失能改善前 30 名的选股表现吗？ |
+| [02 · 多因子挖掘、中性化与有效性检验](lessons/02_factor_research/02_factor_research.ipynb) | 怎样识别重复信号，判断中性化对排名和持仓的影响？ |
+
 ## 第一课 · 从推荐系统到量化选股
 
 **如果每天的股票池是一张候选列表，直接训练排序模型，能比先预测收益再选股做得更好吗？**
@@ -52,12 +59,51 @@ python -m jupyterlab lessons/01_learning_to_rank/01_alpha_ranking.ipynb
 
 **数据边界**　成分记录早于行情结束，使用二者交集。快照相较 XSHG 日历缺了 48 个交易日，还有两个日历内日期缺全部成分股收盘价。保留日期和缺失值，训练和评测分别处理可观察标签，成交回放不提前过滤未来停牌。对无开盘价的旧仓冻结并按前值估计，最长冻结达 194 日。历史成分、涨跌停代理、碎股成交与费率均为教学近似，回测不能证明稳定获利。
 
-### 验证实现
+[微软排序综述](https://www.microsoft.com/en-us/research/publication/from-ranknet-to-lambdarank-to-lambdamart-an-overview/) 解释了 RankNet 到 LambdaMART 的演进。[横截面学习排序研究](https://arxiv.org/abs/2012.07149) 提供金融场景的研究背景。可结合 [LightGBM 文档](https://lightgbm.readthedocs.io/en/stable/pythonapi/lightgbm.LGBMRanker.html) 和 [XGBoost 文档](https://xgboost.readthedocs.io/en/release_3.1.0/tutorials/learning_to_rank.html) 对照第 8 节。
 
-在仓库根目录运行离线测试，只读取 Notebook 的函数和提交的结果表。测试涵盖交易日对齐、清除跨段标签、同日配对、排序指标、资金守恒、停牌处理和结果复核。
+## 第二课 · 多因子挖掘、中性化与有效性检验
+
+**如果打分已经和风险暴露零相关，买入前 30 名，持仓还会偏向某类股票吗？**
+
+[打开带输出的 Jupyter Notebook](lessons/02_factor_research/02_factor_research.ipynb)　·　[查看运行参数](lessons/02_factor_research/results/reference/run.json)　·　[下载逐期 IC](lessons/02_factor_research/results/reference/ic_path.csv)
+
+沿用第一课的 Python 环境和行情缓存。新建环境时按上文安装依赖，在仓库根目录运行下面的命令即可单独打开第二课。
+
+```bash
+python -m jupyterlab lessons/02_factor_research/02_factor_research.ipynb
+```
+
+| 章节 | 动手实验 | 可核对的结果 |
+|---|---|---|
+| 01—03 | 写出 12 个量价因子，在相同的历史股票池上生成五日标签 | [候选与样本](lessons/02_factor_research/results/reference/run.json) |
+| 04—06 | 用 6 只股票手算行业与市值中性化，用真实行情检验回归残差 | [风险暴露](lessons/02_factor_research/results/reference/exposures.csv) |
+| 07—09 | 从分层收益和 Rank IC 出发，计算 HAC 标准误和 BY 多重检验校正 | [单因子检验](lessons/02_factor_research/results/reference/discovery.csv) · [五分组收益](lessons/02_factor_research/results/reference/quintiles.csv) |
+| 10—11 | 去掉重复信息，在验证期比较等权与收缩协方差加权，再冻结权重 | [因子相关性](lessons/02_factor_research/results/reference/overlap.csv) · [权重](lessons/02_factor_research/results/reference/weights.csv) |
+| 12—14 | 从分数转成持仓，回放成交、调整费率，逐个删除因子以诊断失效原因 | [样本外 IC](lessons/02_factor_research/results/reference/holdout.csv) · [回测](lessons/02_factor_research/results/reference/performance.csv) · [删除实验](lessons/02_factor_research/results/reference/omission.csv) |
+
+行情快照缺少逐日行业和市值。第 5 节用教学样本演示这两类数据的回归和按信息可用时间匹配。真实行情实验控制历史中证 100 成员标记、对数波动率和市场 β。计算这些变量需要额外的历史数据，合格股票池和第一课略有差异。
+
+### 从发现期到样本外
+
+2010—2015 年的 12 个候选中，6 个通过单项 5% 检验，BY 校正后有 3 个通过。其中 5 日收益和 5 日日内平均收益的平均绝对秩相关达到 0.894。第 10 节单独研究组合构造，按信号强度和相似度选出 4 个候选。2016—2017 年验证期选出收缩方案，最终 3 个因子的权重非零。
+
+下表汇总 2018 年 1 月 3 日至 2020 年 9 月 25 日的样本外表现。两种合成分数使用相同因子、方向和权重。每 5 个交易日计划调仓，按次日开盘价模拟成交。平均 Rank IC 来自 126 个可评分截面。
+
+| 组合 | 平均 Rank IC | 不计费累计收益 | 每边 10 bp 累计净收益 | 每次双边成交比例 |
+|---|---:|---:|---:|---:|
+| 合格候选等权 | — | 10.92% | 10.14% | 5.53% |
+| 单因子 `pv20` 中性化后反向打分 | 0.02891 | 32.40% | 17.97% | 90.82% |
+| 多因子合成 | 0.02717 | 31.62% | 11.37% | 131.41% |
+| 多因子中性化后合成 | 0.01775 | 19.99% | 1.69% | 130.22% |
+
+![第二课的净值和交易成本敏感性](lessons/02_factor_research/results/reference/performance.png)
+
+中性化后，合成分数与三个控制项的线性相关接近零。但取前 30 名等权时，中证 100 成员占比相对合格候选池仍平均偏离 6.72 个百分点（取绝对值）。同时，平均 Rank IC 的 95% HAC 区间为 [−0.00525, 0.04076]，包含零。建议把[分期表现](lessons/02_factor_research/results/reference/signed_ic.csv)和[费用敏感性](lessons/02_factor_research/results/reference/cost_sensitivity.csv)一起读，分别检查因子衰减和换手。
+
+## 验证两课的实现
+
+在仓库根目录运行离线测试。测试读取 Notebook 内的函数和已提交的结果表，核对交易日对齐、标签跨界、资金守恒、停牌处理、信息可用时间、残差正交性、缺失日期下的 HAC 估计、多重检验和净值计算。
 
 ```bash
 python -m unittest discover -s tests -v
 ```
-
-[微软排序综述](https://www.microsoft.com/en-us/research/publication/from-ranknet-to-lambdarank-to-lambdamart-an-overview/) 解释了 RankNet 到 LambdaMART 的演进。[横截面学习排序研究](https://arxiv.org/abs/2012.07149) 提供金融场景的研究背景。可结合 [LightGBM 文档](https://lightgbm.readthedocs.io/en/stable/pythonapi/lightgbm.LGBMRanker.html) 和 [XGBoost 文档](https://xgboost.readthedocs.io/en/release_3.1.0/tutorials/learning_to_rank.html) 对照第 8 节。

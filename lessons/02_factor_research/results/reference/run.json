@@ -1,0 +1,65 @@
+{
+  "source": "https://github.com/SunsetWolf/qlib_dataset/releases/download/v3/qlib_data_cn_1d_latest.zip",
+  "sha256": "018a0ce1b7f7c8c429f19d1cdbe1429d0297c6c4a881c631dfaeb95ecd05306a",
+  "controls": [
+    "in100",
+    "logvol",
+    "beta"
+  ],
+  "candidates": [
+    "ret1",
+    "ret5",
+    "ret10",
+    "skip20",
+    "skip60",
+    "gap5",
+    "intra5",
+    "ma20",
+    "loc",
+    "vrel",
+    "pv20",
+    "range20"
+  ],
+  "validation_start": "2016-01-01",
+  "holdout_start": "2018-01-01",
+  "last_mark": "2020-09-25",
+  "hold_sessions": 5,
+  "top_k": 30,
+  "fee_per_side": 0.001,
+  "strategy": "Shrink",
+  "signed_weights": {
+    "pv20": -0.48786558386263995,
+    "ret5": -0.2531423023879434,
+    "loc": -0.2589921137494165,
+    "ret10": -0.0
+  },
+  "hac_lag": 3,
+  "adjustment": "BY",
+  "level": 0.05,
+  "correlation_cutoff": 0.7,
+  "seed": 2027,
+  "coverage": {
+    "train": {
+      "scheduled": 290,
+      "signals": 244,
+      "rows": 59598,
+      "unlabelled": 2019
+    },
+    "valid": {
+      "scheduled": 97,
+      "signals": 85,
+      "rows": 22168,
+      "unlabelled": 705
+    },
+    "test": {
+      "scheduled": 133,
+      "signals": 127,
+      "rows": 36379,
+      "unlabelled": 419
+    }
+  },
+  "python": "3.12.13",
+  "numpy": "2.3.5",
+  "pandas": "2.3.3",
+  "calendar": "4.13.4"
+}

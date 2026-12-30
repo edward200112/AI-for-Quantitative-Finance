@@ -1,0 +1,113 @@
+{
+  "data": "https://github.com/SunsetWolf/qlib_dataset/releases/download/v3/qlib_data_cn_1d_latest.zip",
+  "data_sha256": "018a0ce1b7f7c8c429f19d1cdbe1429d0297c6c4a881c631dfaeb95ecd05306a",
+  "parameter_sha256": "325dbeea26c6ee238a69db47efbd8c02a7710e2bef325c214fe9ad1372b05725",
+  "primary": "Transformer",
+  "secondary": "LSTM",
+  "seeds": [
+    2027,
+    2028,
+    2029
+  ],
+  "target_count": 30,
+  "interval": 5,
+  "fee_per_side": 0.001,
+  "gap_proxy": 0.095,
+  "fee_grid_bp": [
+    0,
+    5,
+    10,
+    20
+  ],
+  "validation_start": "2016-01-05",
+  "validation_end": "2017-12-28",
+  "test_start": "2018-01-03",
+  "test_end": "2020-09-25",
+  "test_decisions": 127,
+  "test_marks": 666,
+  "grid": {
+    "buffer": [
+      0,
+      15,
+      30,
+      60
+    ],
+    "alpha": [
+      1.0,
+      0.75,
+      0.55,
+      0.35
+    ],
+    "penalty": [
+      0.0,
+      0.25,
+      0.5,
+      0.75
+    ]
+  },
+  "validation_limit": 0.45,
+  "validation_feasible": 24,
+  "selection": "highest validation net Sharpe with all three enabled and both ratios within limit",
+  "locked": {
+    "buffer": 30,
+    "alpha": 0.55,
+    "penalty": 0.25
+  },
+  "policies": {
+    "TopK": [
+      0,
+      1.0,
+      0.0
+    ],
+    "Buffer": [
+      30,
+      1.0,
+      0.0
+    ],
+    "EMA": [
+      0,
+      0.55,
+      0.0
+    ],
+    "L1": [
+      0,
+      1.0,
+      0.25
+    ],
+    "Buffer+EMA": [
+      30,
+      0.55,
+      0.0
+    ],
+    "Buffer+L1": [
+      30,
+      1.0,
+      0.25
+    ],
+    "EMA+L1": [
+      0,
+      0.55,
+      0.25
+    ],
+    "All": [
+      30,
+      0.55,
+      0.25
+    ]
+  },
+  "annualization": 252,
+  "risk_free": 0,
+  "block_lengths": [
+    5,
+    20,
+    60
+  ],
+  "bootstrap_reps": 3000,
+  "seed": 2027,
+  "budget": "supplementary, first order exempt, then 50% of baseline paid through signal close",
+  "python": "3.12.13",
+  "torch": "2.10.0",
+  "numpy": "2.3.5",
+  "pandas": "2.3.3",
+  "calendar": "4.13.4"
+}

@@ -1,12 +1,13 @@
 # AI for Quantitative Finance
 
-用 A 股历史日线，把推荐系统里的特征、排序和离线评估串成一次选股实验。三份中文 Notebook 都保留了代码、图表和运行结果，可以独立运行。
+用 A 股历史日线，把推荐系统里的特征、排序和离线评估串成一次选股实验。四份中文 Notebook 都保留了代码、图表和运行结果。第四课直接加载第三课归档的权重，无需重新训练。
 
 | 逐步运行的课程 | 研究问题 |
 |---|---|
 | [01 · 从推荐系统到量化选股](lessons/01_learning_to_rank/01_alpha_ranking.ipynb) | 排序损失能改善前 30 名的选股表现吗？ |
 | [02 · 多因子挖掘、中性化与有效性检验](lessons/02_factor_research/02_factor_research.ipynb) | 怎样识别重复信号，判断中性化对排名和持仓的影响？ |
 | [03 · 从 Seq2Seq 到金融时间序列建模](lessons/03_sequence_alpha/03_sequence_alpha.ipynb) | LSTM、GRU 和 Transformer 能提供多少增量信息？ |
+| [04 · 组合优化与降换手](lessons/04_portfolio_turnover/04_portfolio_turnover.ipynb) | 缓冲带、EMA 和 L1 惩罚省下的费用能抵消延迟换仓的损失吗？ |
 
 ## 第一课 · 从推荐系统到量化选股
 
@@ -152,9 +153,51 @@ python -m jupyterlab lessons/03_sequence_alpha/03_sequence_alpha.ipynb
 
 Transformer 平均双边成交比例为 160.54%。不计费时累计收益为 35.24%，买卖各 10 bp 后为 10.10%，与同期等权 10.14% 接近。请对照[逐日净值](lessons/03_sequence_alpha/results/reference/nav.csv)、[回撤和换手](lessons/03_sequence_alpha/results/reference/performance.csv)与[费用实验](lessons/03_sequence_alpha/results/reference/cost_sensitivity.csv)。课程沿用了前两课看过的测试时段。数据中存在连续 194 个交易日没有新开盘价的持仓，账本按前值估计。
 
-## 验证三课的实现
+## 第四课 · 组合优化与降换手
 
-安装 `requirements-lesson03.txt` 后，在仓库根目录运行离线测试。测试直接读取 Notebook 函数和结果表，核对交易日对齐、标签跨界、资金守恒、停牌处理、残差正交性、HAC 估计、序列切片、按日梯度、日期隔离和全部归档权重。只安装前两课依赖时会跳过需要 PyTorch 的测试。
+**当每次调仓的双边成交额超过资产的 160%，如何把费用降一半？换仓更少，净夏普就会更高吗？**
+
+[打开带输出的 Jupyter Notebook](lessons/04_portfolio_turnover/04_portfolio_turnover.ipynb)　·　[验证期参数](lessons/04_portfolio_turnover/results/reference/validation.csv)　·　[八组消融](lessons/04_portfolio_turnover/results/reference/performance.csv)　·　[调仓账本](lessons/04_portfolio_turnover/results/reference/orders.csv)　·　[运行清单](lessons/04_portfolio_turnover/results/reference/run.json)
+
+复用第三课的 21 份模型权重，重建同一份历史股票池与逐日净值。无需重新训练。在仓库根目录的 Python 3.12 虚拟环境中执行下面两行。
+
+```bash
+python -m pip install -r requirements-lesson03.txt
+python -m jupyterlab lessons/04_portfolio_turnover/04_portfolio_turnover.ipynb
+```
+
+| 章节 | 动手实验 |
+|---|---|
+| 01—03 | 把预测分数和已成交持仓接到同一张决策表，分清双边交易额和实付费用 |
+| 04—06 | 实现 Top-K 缓冲带与 EMA，推导等权约束下 L1 换手惩罚的精确排序解 |
+| 07—09 | 模拟卖单受阻、现金不足和隔夜跳空，在验证期比较 64 组参数 |
+| 10—12 | 完成八组消融实验，分解持仓损益与费用拖累，比较四档费率 |
+| 13—15 | 分年复盘，以配对分块法估计净夏普差，检验预算约束下的持股分散问题 |
+
+### 省费与持仓机会成本
+
+主模型沿用第三课按验证 Rank IC 选出的 Transformer。2016—2017 年筛选出一套配方，目标持股 30 只，原持仓在前 60 名内优先保留，EMA 的最新权重为 0.55，L1 惩罚系数为 0.25。将它锁定后在 2018-01-03 至 2020-09-25 回放 127 次调仓。下表均按买卖各 10 bp 记账，净夏普用扣费后日收益、252 日年化、零无风险利率计算。
+
+| 组合规则 | 平均双边换手 | 累计费用 / 本金 | 节省费用 | 累计净收益 | 净夏普 |
+|---|---:|---:|---:|---:|---:|
+| 原始 Top 30 | 160.54% | 19.51% | — | 10.10% | 0.271 |
+| 仅缓冲带 | 134.98% | 15.85% | 18.75% | 3.40% | 0.179 |
+| 仅 EMA | 116.87% | 14.53% | 25.54% | 9.83% | 0.267 |
+| 仅 L1 惩罚 | 126.21% | 14.74% | 24.43% | 4.55% | 0.196 |
+| 缓冲带 + EMA | 85.63% | 10.64% | 45.44% | 12.09% | 0.299 |
+| 三项全开 | 75.56% | 9.27% | 52.48% | 8.61% | 0.251 |
+
+![八种组合规则在相同参数下的实付费用与净夏普](lessons/04_portfolio_turnover/results/reference/methods.png)
+
+**成本减半，主模型的净夏普没有随之提高。** 以初始 100 万元换算，三项全开实付费用从约 19.51 万元降到 9.27 万元。[对数收益归因](lessons/04_portfolio_turnover/results/reference/attribution.csv)显示费用拖累减少 10.805 点，持仓路径贡献减少 12.167 点。净夏普差为 −0.020，20 日[配对分块自助法](lessons/04_portfolio_turnover/results/reference/paired_sharpe.csv)得到的 95% 区间约为 [−0.304, 0.282]。缓冲带与 EMA 的组合属于测试后的消融观察，没有替换验证期选定的主方案。
+
+[费率压力测试](lessons/04_portfolio_turnover/results/reference/cost_sensitivity.csv)中，每边 20 bp 时原始 Top 30 的累计净收益为 −10.34%，三项全开为 −1.35%。[跨模型复核](lessons/04_portfolio_turnover/results/reference/transfer_summary.csv)显示 LSTM 使用同一配方后费用减少 41.66%。额外对[执行预算](lessons/04_portfolio_turnover/results/reference/budget.csv)设上限后，七套模型费用均减半，但 LSTM 平均实际持有 98.6 只股票，按持仓集中度折算约为 39.6 只等权股票。部分成交留下的尾仓使实际持股数超过目标。
+
+本课沿用前三课的历史测试区间。主实验按前值估计缺开盘价的旧仓，原始 Transformer 账户最长连续缺报 194 个交易日。附加预算实验里部分模型最长达 301 个交易日。读结果时可对照[逐日账本](lessons/04_portfolio_turnover/results/reference/daily.csv)和[分年收益](lessons/04_portfolio_turnover/results/reference/annual.csv)。
+
+## 验证四课的实现
+
+安装 `requirements-lesson03.txt` 后，在仓库根目录运行离线测试。测试直接读取 Notebook 函数和结果表，核对时间对齐、因子投影、序列模型、权重重载、缓冲带边界、L1 精确解、受阻交易和资金守恒。只安装前两课依赖时会跳过需要 PyTorch 的测试。
 
 ```bash
 python -m unittest discover -s tests -v

@@ -1,11 +1,12 @@
 # AI for Quantitative Finance
 
-用 A 股历史日线，把推荐系统里的特征、排序和离线评估串成一次选股实验。两份中文 Notebook 都保留了代码、图表和运行结果，可以独立运行。
+用 A 股历史日线，把推荐系统里的特征、排序和离线评估串成一次选股实验。三份中文 Notebook 都保留了代码、图表和运行结果，可以独立运行。
 
 | 逐步运行的课程 | 研究问题 |
 |---|---|
 | [01 · 从推荐系统到量化选股](lessons/01_learning_to_rank/01_alpha_ranking.ipynb) | 排序损失能改善前 30 名的选股表现吗？ |
 | [02 · 多因子挖掘、中性化与有效性检验](lessons/02_factor_research/02_factor_research.ipynb) | 怎样识别重复信号，判断中性化对排名和持仓的影响？ |
+| [03 · 从 Seq2Seq 到金融时间序列建模](lessons/03_sequence_alpha/03_sequence_alpha.ipynb) | LSTM、GRU 和 Transformer 能提供多少增量信息？ |
 
 ## 第一课 · 从推荐系统到量化选股
 
@@ -100,9 +101,60 @@ python -m jupyterlab lessons/02_factor_research/02_factor_research.ipynb
 
 中性化后，合成分数与三个控制项的线性相关接近零。但取前 30 名等权时，中证 100 成员占比相对合格候选池仍平均偏离 6.72 个百分点（取绝对值）。同时，平均 Rank IC 的 95% HAC 区间为 [−0.00525, 0.04076]，包含零。建议把[分期表现](lessons/02_factor_research/results/reference/signed_ic.csv)和[费用敏感性](lessons/02_factor_research/results/reference/cost_sensitivity.csv)一起读，分别检查因子衰减和换手。
 
-## 验证两课的实现
+## 第三课 · 从 Seq2Seq 到金融时间序列建模
 
-在仓库根目录运行离线测试。测试读取 Notebook 内的函数和已提交的结果表，核对交易日对齐、标签跨界、资金守恒、停牌处理、信息可用时间、残差正交性、缺失日期下的 HAC 估计、多重检验和净值计算。
+**LSTM、GRU 和 Transformer 能在手工因子之外发现 Alpha 吗？这些信息能抵消换手成本吗？**
+
+[打开带输出的 Jupyter Notebook](lessons/03_sequence_alpha/03_sequence_alpha.ipynb)　·　[训练曲线数据](lessons/03_sequence_alpha/results/reference/learning.csv)　·　[模型权重](lessons/03_sequence_alpha/results/reference/parameters.npz)　·　[实验设置](lessons/03_sequence_alpha/results/reference/run.json)
+
+本课从沪深 300 历史成分与真实日线构造 20 天的量价序列，每只股票每天 6 个特征和 1 个缺失标记。同一天的候选组成一张列表。模型对每只股票输出一个分数，训练时对每张列表分别计算损失，验证时比较未来五日的相对次序。
+
+在前述 Python 3.12 虚拟环境中，从仓库根目录执行下面两行。扩展依赖文件包含前两课的包和 PyTorch。已有行情缓存会自动复用。
+
+```bash
+python -m pip install -r requirements-lesson03.txt
+python -m jupyterlab lessons/03_sequence_alpha/03_sequence_alpha.ipynb
+```
+
+从头训练保留 `RETRAIN = True`。快速复查时在本课目录打开 Notebook，把首个代码单元的 `RETRAIN` 改成 `False`，将加载 21 份数值权重，重新计算预测、统计量和回测。自定义实验请更换 `RUN_ID`。
+
+| 章节 | 可以动手验证的问题 |
+|---|---|
+| 01—04 | 为什么两个交易日各自完全错排，混合计算的相关仍能高达 0.9802？ |
+| 05—07 | 手写 GRU 与 PyTorch 是否一致？注意力沿时间轴还是股票轴计算？ |
+| 08—10 | 如何推导按日 IC Loss，核对梯度，按验证结果选轮次和模型？ |
+| 11—13 | 剔除已有的因子信号，还剩多少信息？打乱历史顺序会怎样？ |
+| 14—16 | 榜首股票换手多快？扣费后能否跑赢等权？怎样复核每一笔账？ |
+
+### 主模型的选择和增量检验
+
+7 种配置各用 3 个随机种子训练，每个种子在 6 轮中按验证期 Rank IC 选轮次，再按日标准化分数并集成。[验证期结果](lessons/03_sequence_alpha/results/reference/validation.csv)选出 Transformer。下表使用与第二课一致的 2018-01-03 至 2020-09-25 历史回放区间，共 126 个可评分截面。
+
+| 模型或组合 | 平均 Rank IC | 每边 10 bp 累计净收益 | 每边 20 bp 累计净收益 |
+|---|---:|---:|---:|
+| 合格候选等权 | — | 10.14% | 9.37% |
+| 第二课手工组合 | 0.01775 | 1.69% | −13.81% |
+| 最新一天线性模型 | 0.00414 | −2.27% | −21.10% |
+| 20 天线性模型 | 0.01893 | 22.38% | −2.23% |
+| LSTM | 0.04438 | 22.80% | −0.62% |
+| GRU | 0.03222 | 7.30% | −14.62% |
+| GRU，标准化收益 MSE | 0.03519 | 13.88% | −8.40% |
+| GRU，加入同日横截面信息 | 0.03460 | 7.37% | −14.46% |
+| Transformer | 0.04369 | 10.10% | −10.34% |
+| Transformer 残差 | 0.02609 | −7.67% | −24.85% |
+| 手工分数与残差各占一半 | 0.03219 | 10.57% | −7.70% |
+
+![样本外各模型的 Rank IC 和逐日配对差值](lessons/03_sequence_alpha/results/reference/increment.png)
+
+把 Transformer 的分数逐日对手工组合、中证 100 成员标记、对数波动率和市场 β 回归。给标准化残差和标准化手工组合各一半权重，平均 Rank IC 比手工组合提高 0.01444，[同日配对的 95% HAC 区间](lessons/03_sequence_alpha/results/reference/paired.csv)为 [0.00049, 0.02838]，下界接近零。保留最后一天、[打乱前 19 天](lessons/03_sequence_alpha/results/reference/perturbation.csv)后，Transformer 平均 IC 只变化 0.00061。第 16 节用一个可执行的置换实验解释位置向量的作用。
+
+![第三课的样本外净值和费用敏感性](lessons/03_sequence_alpha/results/reference/performance.png)
+
+Transformer 平均双边成交比例为 160.54%。不计费时累计收益为 35.24%，买卖各 10 bp 后为 10.10%，与同期等权 10.14% 接近。请对照[逐日净值](lessons/03_sequence_alpha/results/reference/nav.csv)、[回撤和换手](lessons/03_sequence_alpha/results/reference/performance.csv)与[费用实验](lessons/03_sequence_alpha/results/reference/cost_sensitivity.csv)。课程沿用了前两课看过的测试时段。数据中存在连续 194 个交易日没有新开盘价的持仓，账本按前值估计。
+
+## 验证三课的实现
+
+安装 `requirements-lesson03.txt` 后，在仓库根目录运行离线测试。测试直接读取 Notebook 函数和结果表，核对交易日对齐、标签跨界、资金守恒、停牌处理、残差正交性、HAC 估计、序列切片、按日梯度、日期隔离和全部归档权重。只安装前两课依赖时会跳过需要 PyTorch 的测试。
 
 ```bash
 python -m unittest discover -s tests -v

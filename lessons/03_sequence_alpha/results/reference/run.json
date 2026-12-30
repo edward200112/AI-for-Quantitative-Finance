@@ -1,0 +1,124 @@
+{
+  "source": "https://github.com/SunsetWolf/qlib_dataset/releases/download/v3/qlib_data_cn_1d_latest.zip",
+  "sha256": "018a0ce1b7f7c8c429f19d1cdbe1429d0297c6c4a881c631dfaeb95ecd05306a",
+  "manual_weights": {
+    "pv20": -0.48786558386263995,
+    "ret5": -0.2531423023879434,
+    "loc": -0.2589921137494165,
+    "ret10": -0.0
+  },
+  "train_start": "2010-01-01",
+  "valid_start": "2016-01-01",
+  "test_start": "2018-01-01",
+  "first_mark": "2018-01-03",
+  "last_mark": "2020-09-25",
+  "torch": "2.10.0",
+  "python": "3.12.13",
+  "numpy": "2.3.5",
+  "pandas": "2.3.3",
+  "calendar": "4.13.4",
+  "threads": 1,
+  "channels": [
+    "ret",
+    "gap",
+    "intra",
+    "range",
+    "dlogV",
+    "loc",
+    "missing"
+  ],
+  "length": 20,
+  "width": 16,
+  "horizon": 5,
+  "batch_dates": 8,
+  "seeds": [
+    2027,
+    2028,
+    2029
+  ],
+  "learning_rate": 0.003,
+  "epochs": 6,
+  "specs": {
+    "Last": [
+      "Last",
+      "IC"
+    ],
+    "Linear20": [
+      "Linear20",
+      "IC"
+    ],
+    "LSTM": [
+      "LSTM",
+      "IC"
+    ],
+    "GRU": [
+      "GRU",
+      "IC"
+    ],
+    "GRU_MSE": [
+      "GRU",
+      "MSE"
+    ],
+    "GRU_CS": [
+      "GRU_CS",
+      "IC"
+    ],
+    "Transformer": [
+      "Transformer",
+      "IC"
+    ]
+  },
+  "params": {
+    "Last": 7,
+    "Linear20": 140,
+    "LSTM": 1616,
+    "GRU": 1216,
+    "GRU_MSE": 1216,
+    "GRU_CS": 1216,
+    "Transformer": 2720
+  },
+  "optimizer": "AdamW",
+  "weight_decay": 0.01,
+  "clip_norm": 1.0,
+  "device": "cpu",
+  "selection": "max ensemble mean validation Rank IC among deep models",
+  "deep_candidates": [
+    "LSTM",
+    "GRU",
+    "GRU_MSE",
+    "GRU_CS",
+    "Transformer"
+  ],
+  "chosen": "Transformer",
+  "increment": "Blend − Manual",
+  "blend_residual_weight": 0.5,
+  "controls": [
+    "in100",
+    "logvol",
+    "beta"
+  ],
+  "hac_lag": 3,
+  "top_k": 30,
+  "fee_per_side": 0.001,
+  "coverage": {
+    "train": {
+      "scheduled": 290,
+      "signals": 244,
+      "rows": 59598,
+      "unlabelled": 2019
+    },
+    "valid": {
+      "scheduled": 97,
+      "signals": 85,
+      "rows": 22168,
+      "unlabelled": 705
+    },
+    "test": {
+      "scheduled": 133,
+      "signals": 127,
+      "rows": 36379,
+      "unlabelled": 419
+    }
+  },
+  "sha256_parameters": "325dbeea26c6ee238a69db47efbd8c02a7710e2bef325c214fe9ad1372b05725"
+}

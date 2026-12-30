@@ -87,6 +87,16 @@ class Lesson03Data(unittest.TestCase):
             np.testing.assert_allclose(e[i], clean / clean.std(), atol=1e-10)
             np.testing.assert_allclose(2*mix[i]-e[i], (m[i]-m[i].mean())/m[i].std(), atol=1e-10)
 
+    def test_validation_roundtrip(self):
+        # 免训练模式从曲线重算跨种子统计，应复现参考表的全部有效数字。
+        curve = pd.read_csv(OUT/"learning.csv", float_precision="round_trip")
+        best = curve.loc[curve.groupby(["model","seed"]).valid_ic.idxmax()]
+        summary = best.groupby("model").valid_ic.agg(seed_mean="mean", seed_std="std")
+        saved = pd.read_csv(OUT/"validation.csv", index_col=0, dtype=str)
+        for name, row in summary.iterrows():
+            for key in ("seed_mean", "seed_std"):
+                self.assertEqual(saved.loc[name, key], "%.12g" % row[key])
+
     def test_frozen_baseline_and_cash(self):
         nav, cost = table("nav"), table("cost_sensitivity")
         ref, paths = table("nav", PREV), table("ic_path")
